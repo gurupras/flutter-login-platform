@@ -20,19 +20,41 @@ class LibloginNativeDesktop extends LibloginNativePlatform {
   }
 
   @override
-  Future<bool> login(
-      {required Uri authUri, required String redirectUri}) async {
+  Future<bool> login({
+    required Uri authUri,
+    required String redirectUri,
+  }) async {
     try {
       if (_authRedirectHandler == null) {
         throw Exception(
-            'Auth redirect handler not set. Call setAuthRedirectHandler first.');
+          'Auth redirect handler not set. Call setAuthRedirectHandler first.',
+        );
       }
 
       final Uri redirect = Uri.parse(redirectUri);
       int port = redirect.port;
 
+      final state = authUri.queryParameters['state'];
+      if (state == null || state.isEmpty) {
+        throw ArgumentError('authUri has no state');
+      }
+      final handler = _authRedirectHandler!;
       // Start the local server, passing the handler that AuthService gave us.
-      await _localAuthServer.start(_authRedirectHandler!, port: port);
+      // A five-minute silence reaches the handler as error=timeout.
+      await _localAuthServer.start(
+        handler,
+        port: port,
+        state: state,
+        onTimeout: () => handler(
+          Uri(
+            scheme: 'http',
+            host: '127.0.0.1',
+            port: port,
+            path: LocalAuthServer.callbackPath,
+            queryParameters: {'error': 'timeout', 'state': state},
+          ).toString(),
+        ),
+      );
 
       if (await canLaunchUrl(authUri)) {
         await launchUrl(authUri, mode: LaunchMode.externalApplication);
@@ -43,7 +65,7 @@ class LibloginNativeDesktop extends LibloginNativePlatform {
       }
     } catch (e) {
       await _localAuthServer.stop();
-      debugPrint('Failed to initiate login: $e');
+      debugPrint('Failed to initiate login: ${e.runtimeType}');
       // Re-throw the exception so the caller (AuthService) can handle it.
       rethrow;
     }

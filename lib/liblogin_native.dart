@@ -1,10 +1,11 @@
-
 import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:liblogin_native/liblogin_native_desktop.dart';
 import 'package:liblogin_native/liblogin_native_method_channel.dart';
 
 import 'liblogin_native_platform_interface.dart';
+
+export 'liblogin_native_platform_interface.dart' show PortInUse;
 
 void _ensurePlatformImplementation() {
   // Don't do anything if an implementation has already been registered.
@@ -38,10 +39,10 @@ class LibloginNative {
     return LibloginNativePlatform.instance.dispatchAuthRedirect(url);
   }
 
-  Future<bool> login(
-      {required Uri authUri, required String redirectUri}) {
-    return LibloginNativePlatform.instance
-        .login(authUri: authUri, redirectUri: redirectUri);
+  Future<bool> login({required Uri authUri, required String redirectUri}) {
+    return LibloginNativePlatform.instance.login(
+      authUri: authUri,
+      redirectUri: redirectUri,
+    );
   }
 }
-
