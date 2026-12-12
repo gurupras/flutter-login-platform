@@ -1,6 +1,11 @@
 # liblogin_native
 
-A new Flutter plugin project.
+The platform side of liblogin's browser sign-in.
+
+On Linux, Windows and macOS it opens a listener on this machine for the
+browser's return. The listener answers exactly the redirect address you
+configure, port and path, so register that same address with your sign-in
+server.
 
 ## Getting Started
 

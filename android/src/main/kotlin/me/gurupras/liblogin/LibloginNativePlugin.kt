@@ -21,7 +21,8 @@ class LibloginNativePlugin : FlutterPlugin {
         var pendingRedirectUrl: String? = null
 
         fun dispatchRedirect(url: String) {
-            Log.d("LibloginNativePlugin", "Dispatching redirect with URL: $url")
+            // Never log the URL: it carries the one-time code and the state.
+            Log.d("LibloginNativePlugin", "Dispatching redirect")
             // Store for Dart to poll on resume (reliable path)
             pendingRedirectUrl = url
             // Also attempt direct push as a best-effort fallback
@@ -40,7 +41,10 @@ class LibloginNativePlugin : FlutterPlugin {
                 "getPendingRedirectUrl" -> {
                     val url = pendingRedirectUrl
                     pendingRedirectUrl = null
-                    Log.d("LibloginNativePlugin", "getPendingRedirectUrl: returning $url")
+                    Log.d(
+                        "LibloginNativePlugin",
+                        "getPendingRedirectUrl: " + if (url != null) "one waiting" else "none"
+                    )
                     result.success(url)
                 }
                 else -> result.notImplemented()

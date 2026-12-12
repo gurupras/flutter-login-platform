@@ -1,8 +1,8 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'helper_log.dart';
 import 'liblogin_native_platform_interface.dart';
 
 /// An implementation of [LibloginNativePlatform] that uses method channels.
@@ -15,15 +15,12 @@ class MethodChannelLibloginNative extends LibloginNativePlatform
   Function(String)? _authRedirectHandler;
 
   MethodChannelLibloginNative() {
-    debugPrint(
-      '[liblogin_native] MethodChannelLibloginNative() created, setting up handler',
-    );
     methodChannel.setMethodCallHandler((MethodCall call) async {
-      debugPrint('[liblogin_native] method call received: ${call.method}');
       if (call.method == 'handleAuthRedirect') {
         final String? url = call.arguments['url'];
-        debugPrint(
-          '[liblogin_native] handleAuthRedirect, handler set=${_authRedirectHandler != null}',
+        helperLog.d(
+          'Hand-back pushed by the phone, '
+          '${_authRedirectHandler != null ? 'passed on' : 'nobody listening'}',
         );
         if (url != null) {
           _authRedirectHandler?.call(url);
@@ -47,16 +44,15 @@ class MethodChannelLibloginNative extends LibloginNativePlatform
       final url = await methodChannel.invokeMethod<String>(
         'getPendingRedirectUrl',
       );
-      debugPrint(
-        '[liblogin_native] checkPendingRedirect: ${url != null ? 'pending' : 'none'}',
-      );
+      // Asked on every return to the app, so only a find is worth a line.
+      if (url != null) helperLog.d('Hand-back found waiting on return');
       if (url != null && _authRedirectHandler != null) {
         _authRedirectHandler!(url);
       }
+    } on MissingPluginException {
+      // A system with no phone-side code (desktop tests). Nothing to find.
     } catch (e) {
-      debugPrint(
-        '[liblogin_native] checkPendingRedirect error: ${e.runtimeType}',
-      );
+      helperLog.w('Could not ask for a waiting hand-back: ${e.runtimeType}');
     }
   }
 
@@ -78,7 +74,6 @@ class MethodChannelLibloginNative extends LibloginNativePlatform
 
   @override
   Future<void> setAuthRedirectHandler(Function(String) handler) async {
-    debugPrint('[liblogin_native] setAuthRedirectHandler called');
     _authRedirectHandler = handler;
   }
 

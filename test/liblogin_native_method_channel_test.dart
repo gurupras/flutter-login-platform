@@ -6,19 +6,15 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   MethodChannelLibloginNative platform = MethodChannelLibloginNative();
-  const MethodChannel channel = MethodChannel('liblogin_native');
+  // The one channel the helper talks to the phone on.
   const MethodChannel loginChannel = MethodChannel('me.gurupras.liblogin');
 
   setUp(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      channel,
-      (MethodCall methodCall) async {
-        return '42';
-      },
-    );
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(loginChannel, (MethodCall methodCall) async {
+      if (methodCall.method == 'getPlatformVersion') {
+        return '42';
+      }
       if (methodCall.method == 'getPlatformInfo') {
         return 'Mocked platform info';
       }
@@ -27,8 +23,6 @@ void main() {
   });
 
   tearDown(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, null);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(loginChannel, null);
   });

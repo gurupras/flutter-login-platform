@@ -24,7 +24,8 @@ class RedirectActivity : Activity() {
             return
         }
 
-        Log.d(TAG, "Received redirect URI: $uri")
+        // Never log the URI: it carries the one-time code and the state.
+        Log.d(TAG, "Received a redirect")
 
         // Dispatch to Flutter via MethodChannel (hot-path)
         try {
@@ -52,7 +53,7 @@ class RedirectActivity : Activity() {
         Log.d(
             TAG,
             "Firing resume intent " +
-                "(action=$RESUME_ACTION, flags=${resumeIntent.flags}, data=$uri)"
+                "(action=$RESUME_ACTION, flags=${resumeIntent.flags})"
         )
 
         try {

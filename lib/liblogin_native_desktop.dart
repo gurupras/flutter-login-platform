@@ -1,7 +1,7 @@
 import 'dart:io' show Platform;
-import 'package:flutter/foundation.dart';
 import 'package:liblogin_native/liblogin_native_platform_interface.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'helper_log.dart';
 import 'local_auth_server.dart';
 
 /// The desktop implementation of [LibloginNativePlatform] for Linux, Windows, and macOS.
@@ -40,17 +40,21 @@ class LibloginNativeDesktop extends LibloginNativePlatform {
       }
       final handler = _authRedirectHandler!;
       // Start the local server, passing the handler that AuthService gave us.
-      // A five-minute silence reaches the handler as error=timeout.
+      // It answers on the redirect address's own path, the one the sign-in
+      // server sends the browser to. A five-minute silence reaches the
+      // handler as error=timeout.
+      final path = LocalAuthServer.pathOf(redirect);
       await _localAuthServer.start(
         handler,
         port: port,
+        path: path,
         state: state,
         onTimeout: () => handler(
           Uri(
             scheme: 'http',
             host: '127.0.0.1',
             port: port,
-            path: LocalAuthServer.callbackPath,
+            path: path,
             queryParameters: {'error': 'timeout', 'state': state},
           ).toString(),
         ),
@@ -58,14 +62,16 @@ class LibloginNativeDesktop extends LibloginNativePlatform {
 
       if (await canLaunchUrl(authUri)) {
         await launchUrl(authUri, mode: LaunchMode.externalApplication);
+        helperLog.d('Browser opened at the sign-in server ${authUri.host}');
         return true;
       } else {
+        helperLog.w('No browser could open the sign-in page');
         await _localAuthServer.stop();
         return false;
       }
     } catch (e) {
       await _localAuthServer.stop();
-      debugPrint('Failed to initiate login: ${e.runtimeType}');
+      helperLog.w('Browser sign-in not started: ${e.runtimeType}');
       // Re-throw the exception so the caller (AuthService) can handle it.
       rethrow;
     }
